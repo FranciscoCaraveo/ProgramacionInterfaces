@@ -1,0 +1,118 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Prueba de alcoholimetría{% endblock %}
+
+{% block content %}
+<div class="container text-center mt-4">
+    <h2>Prueba de alcoholimetría</h2>
+    <div class="card shadow mx-auto mt-4" style="max-width: 500px;">
+        <div class="card-body p-5">
+            <h4>Hola, {{ user.nombre_completo }}</h4>
+            <hr>
+
+            <!-- Paso 1: el trabajador presiona el botón -->
+            <div id="paso-listo">
+                <p>Presiona el botón y sopla de forma continua en la boquilla hasta que termine la cuenta regresiva.</p>
+
+                <form method="POST" id="formulario-prueba">
+                    {% csrf_token %}
+                    <input type="hidden" name="simular" id="campo-simular" value="">
+
+                    <button type="button" class="btn btn-primary btn-lg w-100" onclick="empezarPrueba('')">
+                        Iniciar prueba
+                    </button>
+
+                    {% if sensor_simulado %}
+                    <div class="border-top mt-4 pt-3">
+                        <p class="small text-muted mb-2">Modo simulación (sin Arduino conectado)</p>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-success btn-sm" onclick="empezarPrueba('limpio')">Simular: sin alcohol</button>
+                            <button type="button" class="btn btn-outline-danger btn-sm" onclick="empezarPrueba('alcohol')">Simular: con alcohol</button>
+                            <button type="button" class="btn btn-outline-warning btn-sm" onclick="empezarPrueba('error')">Simular: error del sensor</button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Paso 2: preparación y cuenta regresiva mientras sopla -->
+            <div id="paso-soplando" class="d-none">
+                <p class="fs-5 mb-3" id="mensaje">Preparando el sensor…</p>
+                <div class="display-3 mb-3" id="cuenta-regresiva">&nbsp;</div>
+                <div class="progress" style="height: 20px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated"
+                         id="barra-de-progreso" style="width: 0%; transition: width 1s linear;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <a href="{% url 'home' %}" class="btn btn-link mt-3">Cancelar</a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Estos tres valores los manda el sistema según el sensor que se use.
+var SEGUNDOS_DE_PREPARACION = {{ segundos_de_preparacion }};   // el sensor se prepara
+var SEGUNDOS_DE_SOPLIDO = {{ segundos_de_soplido }};           // el trabajador sopla
+
+// Con el Arduino real, el formulario se envía AL EMPEZAR: el servidor mide
+// mientras la pantalla muestra la cuenta regresiva. Con el simulador no hay
+// nada que medir, así que se envía hasta que termina la cuenta.
+var ENVIAR_AL_EMPEZAR = {% if sensor_simulado %}false{% else %}true{% endif %};
+
+// Actualiza lo que se ve en pantalla según los segundos que han pasado.
+function mostrarEstado(segundosTranscurridos) {
+    var segundosDeSoplidoTranscurridos = segundosTranscurridos - SEGUNDOS_DE_PREPARACION;
+
+    if (segundosDeSoplidoTranscurridos < 0) {
+        document.getElementById('mensaje').textContent = 'Preparando el sensor…';
+        document.getElementById('cuenta-regresiva').textContent = '';
+        return;
+    }
+
+    if (segundosDeSoplidoTranscurridos < SEGUNDOS_DE_SOPLIDO) {
+        var segundosRestantes = SEGUNDOS_DE_SOPLIDO - segundosDeSoplidoTranscurridos;
+        var porcentaje = (segundosDeSoplidoTranscurridos / SEGUNDOS_DE_SOPLIDO) * 100;
+        document.getElementById('mensaje').textContent = '¡Sopla ahora!';
+        document.getElementById('cuenta-regresiva').textContent = segundosRestantes;
+        document.getElementById('barra-de-progreso').style.width = porcentaje + '%';
+        return;
+    }
+
+    document.getElementById('mensaje').textContent = 'Procesando resultado…';
+    document.getElementById('cuenta-regresiva').textContent = '';
+    document.getElementById('barra-de-progreso').style.width = '100%';
+}
+
+// Se llama al presionar un botón. "modo" solo lo usan los botones de simulación.
+function empezarPrueba(modo) {
+    // Guardamos el modo en el formulario para enviarlo junto con la prueba.
+    document.getElementById('campo-simular').value = modo;
+
+    // Cambiamos de pantalla: ocultamos los botones y mostramos la cuenta regresiva.
+    document.getElementById('paso-listo').classList.add('d-none');
+    document.getElementById('paso-soplando').classList.remove('d-none');
+
+    if (ENVIAR_AL_EMPEZAR) {
+        document.getElementById('formulario-prueba').submit();
+    }
+
+    var segundosTotales = SEGUNDOS_DE_PREPARACION + SEGUNDOS_DE_SOPLIDO;
+    var segundosTranscurridos = 0;
+    mostrarEstado(segundosTranscurridos);
+
+    // Cada segundo avanzamos la pantalla.
+    var reloj = setInterval(function () {
+        segundosTranscurridos = segundosTranscurridos + 1;
+        mostrarEstado(segundosTranscurridos);
+
+        if (segundosTranscurridos >= segundosTotales) {
+            clearInterval(reloj);
+            if (!ENVIAR_AL_EMPEZAR) {
+                document.getElementById('formulario-prueba').submit();
+            }
+        }
+    }, 1000);
+}
+</script>
+{% endblock %}

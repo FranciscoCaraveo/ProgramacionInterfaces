@@ -1,0 +1,63 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Historial de pruebas{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Historial de pruebas</h2>
+        {% if usuario %}
+            <p class="text-muted mb-0">Trabajador: <strong>{{ usuario.nombre_completo }}</strong> ({{ usuario.username }})
+                — <a href="{% url 'historial' %}">Ver todos</a></p>
+        {% else %}
+            <p class="text-muted mb-0">Todas las pruebas registradas.</p>
+        {% endif %}
+    </div>
+</div>
+
+<form method="GET" class="card card-body shadow-sm mb-3">
+    <div class="row g-2 align-items-end">
+        {% if not usuario %}
+        <div class="col-md-3">{{ form.q.label_tag }}{{ form.q }}</div>
+        {% endif %}
+        <div class="col-md-2">{{ form.desde.label_tag }}{{ form.desde }}</div>
+        <div class="col-md-2">{{ form.hasta.label_tag }}{{ form.hasta }}</div>
+        <div class="col-md-2">{{ form.resultado.label_tag }}{{ form.resultado }}</div>
+        <div class="col-auto">
+            <button class="btn btn-primary" type="submit">Filtrar</button>
+            <a class="btn btn-link" href="{% if usuario %}{% url 'historial_usuario' usuario.pk %}{% else %}{% url 'historial' %}{% endif %}">Limpiar</a>
+        </div>
+    </div>
+    {% if form.errors %}<div class="text-danger small mt-2">Revisa los filtros: hay un valor no válido.</div>{% endif %}
+</form>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="text-muted small">{{ page_obj.paginator.count }} prueba{{ page_obj.paginator.count|pluralize }}</p>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                    <tr><th>Fecha</th><th>Trabajador</th><th>Resultado</th><th>Lectura</th><th>Umbral</th><th>Origen</th><th>Detalle</th></tr>
+                </thead>
+                <tbody>
+                {% for p in page_obj %}
+                    <tr>
+                        <td>{{ p.fecha|date:"d/m/Y H:i:s" }}</td>
+                        <td><a href="{% url 'historial_usuario' p.usuario.pk %}">{{ p.usuario.nombre_completo }}</a></td>
+                        <td>{% include 'pruebas/_badge_resultado.html' with prueba=p %}</td>
+                        <td>{{ p.valor_crudo|default_if_none:"—" }}</td>
+                        <td>{{ p.umbral_usado }}</td>
+                        <td>{{ p.origen_sensor }}</td>
+                        <td class="small text-muted">{{ p.detalle }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-muted">No hay pruebas con esos filtros.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'accounts/_paginacion.html' %}
+    </div>
+</div>
+
+<div class="mt-3"><a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Regresar al panel</a></div>
+{% endblock %}

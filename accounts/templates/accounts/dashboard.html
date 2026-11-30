@@ -1,0 +1,101 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}Panel{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Bienvenido, {{ user.nombre_completo }}</h2>
+        <p class="text-muted mb-0">Panel de administración del sistema MQ-3.</p>
+    </div>
+    <div>
+        {% if user.is_superuser %}
+            <span class="badge bg-danger">Superusuario</span>
+        {% else %}
+            <span class="badge bg-primary">Administrador</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100 text-center"><div class="card-body">
+            <div class="display-6">{{ total_hoy }}</div>
+            <div class="text-muted small">Pruebas hoy</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100 text-center border-success"><div class="card-body">
+            <div class="display-6 text-success">{{ aprobadas_hoy }}</div>
+            <div class="text-muted small">Aprobadas</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100 text-center border-danger"><div class="card-body">
+            <div class="display-6 text-danger">{{ reprobadas_hoy }}</div>
+            <div class="text-muted small">Reprobadas</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100 text-center border-warning"><div class="card-body">
+            <div class="display-6 text-warning">{{ invalidas_hoy }}</div>
+            <div class="text-muted small">Inválidas</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <h5 class="card-title">Sensor MQ-3</h5>
+            {% if sensor_simulado %}
+                <span class="badge bg-warning text-dark">Modo simulación</span>
+                <p class="small text-muted mt-2 mb-1">Las lecturas son generadas por el sistema, no por el Arduino.</p>
+            {% else %}
+                <span class="badge bg-success">Sensor real ({{ sensor_origen }})</span>
+            {% endif %}
+            <p class="small mb-0 mt-2">Umbral de reprobación: <strong>{{ umbral }}</strong>
+                — <a href="{% url 'configuracion' %}">Cambiar</a></p>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100"><div class="card-body">
+            <h5 class="card-title">Acciones</h5>
+            <p class="small text-muted mb-2">{{ trabajadores_activos }} trabajador{{ trabajadores_activos|pluralize:"es" }} activo{{ trabajadores_activos|pluralize }}.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'register_user' %}" class="btn btn-primary">+ Registrar usuario</a>
+                <a href="{% url 'listado_user' %}" class="btn btn-outline-primary">Gestionar personal</a>
+                <a href="{% url 'historial' %}" class="btn btn-outline-secondary">Ver historial</a>
+            </div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Últimas pruebas</h5>
+        <a href="{% url 'historial' %}" class="small">Ver todo</a>
+    </div>
+    <div class="card-body">
+        {% if ultimas_pruebas %}
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Fecha</th><th>Trabajador</th><th>Resultado</th><th>Lectura</th></tr></thead>
+                <tbody>
+                {% for prueba in ultimas_pruebas %}
+                    <tr>
+                        <td>{{ prueba.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ prueba.usuario.nombre_completo }}</td>
+                        <td>{% include 'pruebas/_badge_resultado.html' %}</td>
+                        <td>{{ prueba.valor_crudo|default_if_none:"—" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <p class="text-muted mb-0">Aún no hay pruebas registradas.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

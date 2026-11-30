@@ -1,0 +1,29 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Configuración{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow">
+            <div class="card-header bg-dark text-white"><h4 class="mb-0">Configuración del sensor</h4></div>
+            <div class="card-body">
+                <form method="POST" novalidate>
+                    {% csrf_token %}
+                    {% include 'accounts/_form_fields.html' %}
+                    <button type="submit" class="btn btn-primary w-100">Guardar</button>
+                </form>
+                {% if config.actualizado_por %}
+                    <p class="small text-muted mt-3 mb-0">
+                        Última modificación: {{ config.actualizado|date:"d/m/Y H:i" }} por {{ config.actualizado_por.nombre_completo }}.
+                    </p>
+                {% endif %}
+                <p class="small text-muted mt-2 mb-0">
+                    El sensor MQ-3 entrega una lectura relativa (0–1023), no una concentración de alcohol.
+                    El umbral correcto se define calibrando el sensor.
+                </p>
+                <a href="{% url 'dashboard' %}" class="btn btn-secondary w-100 mt-3">Regresar al panel</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

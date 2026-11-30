@@ -1,0 +1,44 @@
+{% extends 'accounts/base.html' %}
+{% block title %}Identificación{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="mt-4">
+
+    <div class="text-center mb-4">
+        <h1>Sensor de alcoholemia</h1>
+        <p class="text-muted">Sistema de control de alcoholemia</p>
+    </div>
+
+    <div class="card shadow mx-auto" style="max-width: 450px;">
+        <div class="card-body p-4">
+            <h4 class="text-center mb-4">Identificación del trabajador</h4>
+
+            <form method="POST" action="{% url 'home' %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="username" class="form-label">Número de usuario</label>
+                    <input type="text" class="form-control" id="username" name="username"
+                           placeholder="Introduce tu número de usuario"
+                           autocomplete="off" required autofocus>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">PIN</label>
+                    <input type="password" class="form-control" id="password" name="password"
+                           placeholder="Introduce tu PIN" inputmode="numeric"
+                           autocomplete="off" required>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 mt-3">Continuar</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="{% url 'login' %}" class="btn btn-outline-secondary btn-sm">Acceso administrativo</a>
+    </div>
+
+</div>
+{% endblock %}
