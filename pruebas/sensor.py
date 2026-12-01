@@ -112,7 +112,6 @@ class SensorArduino:
         self.lecturas_por_prueba = self.segundos_de_soplido * self.LECTURAS_POR_SEGUNDO
         self.puerto = None  # se abre en leer() y se cierra en avisar()
 
-    # ----- Puerto USB -----
     def abrir_puerto(self):
         try:
             self.puerto = serial.Serial(settings.SENSOR_PUERTO, settings.SENSOR_VELOCIDAD, timeout=1)
@@ -127,9 +126,7 @@ class SensorArduino:
             self.puerto.close()
             self.puerto = None
 
-    # ----- Medir -----
     def leer(self, modo=None):
-        # 'modo' solo existe para el simulador; aquí se ignora.
         self.abrir_puerto()
         try:
             return self.leer_del_puerto(self.puerto)
@@ -142,24 +139,23 @@ class SensorArduino:
 
     def leer_del_puerto(self, puerto):
         """Recibe las lecturas del puerto y devuelve la más alta."""
-        time.sleep(self.segundos_de_preparacion)  # el Arduino se está reiniciando
-        puerto.reset_input_buffer()               # tira lo que haya llegado mientras tanto
+        time.sleep(self.segundos_de_preparacion)  
+        puerto.reset_input_buffer()
 
         lectura_mas_alta = None
         for _numero_de_lectura in range(self.lecturas_por_prueba):
             linea = puerto.readline()
 
             if linea == b'':
-                # Pasó 1 segundo sin que llegara nada: el Arduino no está enviando.
                 raise SensorError('El Arduino dejó de enviar lecturas.')
 
             texto = linea.decode('ascii', errors='ignore').strip()
             if not texto.isdigit():
-                continue  # línea incompleta o con ruido: se ignora
+                continue
 
             lectura = int(texto)
             if lectura > self.LECTURA_MAXIMA_POSIBLE:
-                continue  # un número imposible es ruido: se ignora
+                continue
             if lectura_mas_alta is None or lectura > lectura_mas_alta:
                 lectura_mas_alta = lectura
 
@@ -167,11 +163,10 @@ class SensorArduino:
             raise SensorError('El Arduino no envió lecturas válidas.')
         return lectura_mas_alta
 
-    # ----- Buzzer -----
     def avisar(self, resultado):
         """Hace sonar el buzzer según el resultado y cierra el puerto."""
         if self.puerto is None:
-            return  # la lectura falló y el puerto ya está cerrado: no hay nada que hacer
+            return
 
         letra = self.LETRA_POR_RESULTADO.get(resultado)
         if letra is not None:
